@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Service Request Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+   :root {
+    --primary-blue: #0054a6; /* SLT blue from logo */
+    --primary-green: #8dc63f; /* MOBITEL green from logo */
+    --secondary-blue: #00a9e0; /* Tagline blue */
+    --dark-text: #2c3e50;
+    --light-bg: #f8f9fa;
+    --danger: #e74c3c;
+}
+body { font-family: 'Segoe UI', sans-serif, Tahoma, Geneva, Verdana; background-color: #f4f7f9; padding: 20px; }
+.container { max-width: 1600px; margin: 0 auto; background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.07); overflow: hidden; }
+.header { background: linear-gradient(135deg, var(--primary-blue), var(--primary-green)); color: white; padding: 30px; text-align: center; }
+.tabs { display: flex; margin-bottom: 30px; background: var(--light-bg); border-radius: 10px; padding: 5px; }
+.tab-button { flex: 1; padding: 15px 20px; border: none; background: transparent; cursor: pointer; border-radius: 8px; font-size: 1rem; font-weight: 600; transition: all 0.3s ease; color: #666; }
+.tab-button.active { background: var(--primary-green); color: white; box-shadow: 0 4px 15px rgba(0, 84, 166, 0.3); }
+.tab-content { display: none; padding: 20px; }
+.tab-content.active { display: block; }
+.form-section, .upload-section { padding: 30px; }
+h3.section-title { margin-bottom: 20px; color: var(--dark-text); font-size: 1.5rem; border-bottom: 2px solid var(--primary-green); padding-bottom: 10px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; }
+.form-group label { margin-bottom: 8px; font-weight: 600; display: block; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
+.btn { padding: 12px 25px; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; text-transform: uppercase; margin-top: 20px; }
+.btn-primary { background: var(--primary-blue); color: white; }
+.btn-green { background: var(--primary-green); color: white; }
+.btn-danger { background: var(--danger); color: white; }
+table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+th, td { padding: 15px; text-align: left; border-bottom: 1px solid #e1e8ed; }
+th { background: var(--light-bg); font-weight: bold; }
+.status { padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; color: white; text-align: center; }
+.status.open { background: #e74c3c; }
+.status.in-progress { background: #f39c12; }
+.status.closed { background: #27ae60; }
+.rca-link { color: var(--primary-blue); text-decoration: underline; }
+.notification { position: fixed; top: 20px; right: 20px; padding: 15px; border-radius: 5px; color: white; z-index: 1000; display: none; }
+.notification.success { background-color: var(--primary-green); }
+.notification.error { background-color: var(--danger); }
+/* Modern dashboard stats design */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 25px;
+    margin-bottom: 40px;
+}
+.stat-box {
+    background: linear-gradient(145deg, #ffffff, #f8f9fa);
+    border: none;
+    border-radius: 20px;
+    padding: 30px 25px;
+    text-align: center;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+}
+.stat-box:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+}
+.stat-box::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--primary-blue), var(--primary-green));
+}
+.stat-box:nth-child(1)::before {
+    background: linear-gradient(90deg, #0054a6, #00a9e0); /* Blue */
+}
+.stat-box:nth-child(2)::before {
+    background: linear-gradient(90deg, #f5576c, #e74c3c); /* Red */
+}
+.stat-box:nth-child(3)::before {
+    background: linear-gradient(90deg, #f39c12, #f1c40f); /* Orange */
+}
+.stat-box:nth-child(4)::before {
+    background: linear-gradient(90deg, #27ae60, #2ecc71); /* Green */
+}
+.stat-number {
+    font-size: 3rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--primary-blue), var(--primary-green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+    line-height: 1;
+}
+.stat-box:nth-child(1) .stat-number { background: linear-gradient(135deg, #667eea, #764ba2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.stat-box:nth-child(2) .stat-number { background: linear-gradient(135deg, #f093fb, #f5576c); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.stat-box:nth-child(3) .stat-number { background: linear-gradient(135deg, #4facfe, #00f2fe); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.stat-box:nth-child(4) .stat-number { background: linear-gradient(135deg, #43e97b, #38f9d7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+/* Modern Login Page Styles */
+#login-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, rgba(0,84,166,0.95), rgba(141,198,63,0.95));
+    backdrop-filter: blur(10px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.5s ease;
+}
+#login-box {
+    background: linear-gradient(145deg, #ffffff, #f8f9fa);
+    padding: 50px 40px;
+    border-radius: 25px;
+    text-align: center;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+    border: none;
+    position: relative;
+    overflow: hidden;
+    max-width: 400px;
+    width: 90%;
+    transform: translateY(0);
+    animation: slideUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#login-box::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--primary-blue), var(--primary-green));
+}
+#login-box h2 {
+    margin: 0 0 30px 0;
+    background: linear-gradient(135deg, var(--primary-blue), var(--primary-green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+.login-form {
+    margin-top: 30px;
+}
+.login-input {
+    width: 100%;
+    padding: 15px 20px;
+    margin-bottom: 20px;
+    border: 2px solid #e1e8ed;
+    border-radius: 15px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+    background: rgba(255,255,255,0.9);
+}
+.login-input:focus {
+    outline: none;
+    border-color: var(--primary-blue);
+    box-shadow: 0 0 0 3px rgba(0,84,166,0.1);
+    transform: translateY(-1px);
+}
+.login-btn {
+    width: 100%;
+    padding: 15px 25px;
+    background: linear-gradient(135deg, var(--primary-blue), var(--primary-green));
+    color: white;
+    border: none;
+    border-radius: 15px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    box-shadow: 0 8px 20px rgba(0,84,166,0.3);
+}
+.login-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(0,84,166,0.4);
+}
+.login-btn:active {
+    transform: translateY(0);
+}
+.login-error {
+    color: #e74c3c;
+    margin-top: 20px;
+    font-weight: 500;
+    background: rgba(231,76,60,0.1);
+    padding: 12px;
+    border-radius: 10px;
+    border-left: 4px solid #e74c3c;
+}
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 15px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: white;
+}
+.stat-box:nth-child(1) .stat-number {
+    background: linear-gradient(135deg, #0054a6, #00a9e0); /* Blue */
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.stat-box:nth-child(2) .stat-number {
+    background: linear-gradient(135deg, #f5576c, #e74c3c); /* Red */
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.stat-box:nth-child(3) .stat-number {
+    background: linear-gradient(135deg, #f39c12, #f1c40f); /* Orange */
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.stat-box:nth-child(4) .stat-number {
+    background: linear-gradient(135deg, #27ae60, #2ecc71); /* Green */
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+/* Custom delete confirmation modal styles */
+#deleteConfirmModal {
+  display: none; /* Hidden by default */
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.7);
+  z-index: 3000;
+  align-items: center;
+  justify-content: center;
+}
+#deleteConfirmModalContent {
+  background: white;
+  border-radius: 15px;
+  padding: 30px;
+  max-width: 400px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+}
+#deleteConfirmModalContent p {
+  font-size: 1.2rem;
+  margin-bottom: 25px;
+}
+#deleteConfirmModalButtons {
+  display: flex;
+  justify-content: space-around;
+}
+.btn-delete-confirm {
+  background: #e74c3c; /* red */
+  color: white;
+  border: none;
+  padding: 12px 25px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 1rem;
+  text-transform: uppercase;
+  transition: background-color 0.3s ease;
+}
+.btn-delete-confirm:hover {
+  background: #c0392b;
+}
+.btn-cancel-confirm {
+  background: #bdc3c7; /* gray */
+  color: #2c3e50;
+  border: none;
+  padding: 12px 25px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 1rem;
+  text-transform: uppercase;
+  transition: background-color 0.3s ease;
+}
+.btn-cancel-confirm:hover {
+  background: #95a5a6;
+}
+  </style>
+</head>
+<body>
+   <div id="login-overlay">
+    <div id="login-box">
+        <h2>Dashboard Login</h2>
+        <form id="loginForm" class="login-form">
+            <input type="text" id="username" placeholder="Username" required class="login-input">
+            <input type="password" id="password" placeholder="Password" required class="login-input">
+            <button type="submit" class="login-btn">Login</button>
+        </form>
+        <div id="login-error" class="login-error" style="display: none;"></div>
+    </div>
+    </div>
+  <div class="container">
+<div class="header">
+    <img src="/logo.png" alt="SLT Mobitel Logo" style="max-width: 300px; margin-bottom: 10px;">
+    <h1>Service Request Dashboard</h1>
+</div>
+    <div class="main-content">
+      <div class="tabs">
+        <button class="tab-button active" onclick="showTab('dashboard')">Dashboard</button>
+        <button class="tab-button" onclick="showTab('add-request')">Add/Edit Request</button>
+        <button class="tab-button" onclick="showTab('view-requests')">View Requests</button>
+      </div>
+      <div id="dashboard" class="tab-content active">
+    <h3 class="section-title">Service Request Overview</h3>
+    <div class="stats-grid">
+        <div class="stat-box">
+            <div class="stat-number" id="totalRequests">0</div>
+            <div class="stat-label">Total Requests</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-number" id="openRequests">0</div>
+            <div class="stat-label">Open</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-number" id="inProgressRequests">0</div>
+            <div class="stat-label">In Progress</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-number" id="closedRequests">0</div>
+            <div class="stat-label">Closed</div>
+        </div>
+    </div>
+</div>
+      <div id="add-request" class="tab-content">
+        <div class="form-section">
+          <h3 class="section-title" id="form-title">Create New Service Request</h3>
+          <form id="serviceRequestForm">
+            <input type="hidden" id="docId">
+             <div class="form-grid">
+    <div class="form-group"><label for="serviceNumber">Service Request Number</label><input type="text" id="serviceNumber" required></div>
+    <div class="form-group"><label for="node">Node</label><input type="text" id="node"></div>
+    <div class="form-group"><label for="issue">Issue</label><input type="text" id="issue"></div>
+    <div class="form-group"><label for="remark">Remark</label><input type="text" id="remark"></div> <!-- New -->
+    <div class="form-group"><label for="openDate">Open Raise Date</label><input type="datetime-local" id="openDate" required></div>
+    <div class="form-group"><label for="closedDate">Closed Raise Date</label><input type="datetime-local" id="closedDate"></div>
+    <div class="form-group"><label for="responsePersonMobitel">Response Person (Mobitel)</label><input type="text" id="responsePersonMobitel"></div> <!-- New -->
+    <div class="form-group"><label for="responsePersonHuawei">Response Person (Huawei)</label><input type="text" id="responsePersonHuawei"></div> <!-- New -->
+    <div class="form-group"><label for="status">Status</label><select id="status"><option value="open">Open</option><option value="in-progress">In Progress</option><option value="closed">Closed</option></select></div>
+    <div class="form-group"><label for="rcaFile">RCA (Root Cause Analysis)</label><input type="file" id="rcaFile"><input type="hidden" id="rcaFilePath"></div>
+    <div class="form-group full-width"><label for="description">Description</label><textarea id="description"></textarea></div>
+    <div class="form-group full-width"><label for="workAroundRectification">Work Around / Rectification</label><textarea id="workAroundRectification"></textarea></div> <!-- New -->
+</div>
+            <button type="submit" class="btn btn-primary">Save Request</button>
+          </form>
+        </div>
+      </div>
+      <div id="view-requests" class="tab-content"><div class="search-section" style="margin-bottom: 20px; display: flex; gap: 15px;">
+    <div class="form-group" style="flex: 1;">
+        <label for="searchSR">Search by SR Number</label>
+        <input type="text" id="searchSR" placeholder="Enter SR Number" oninput="filterRequests()">
+    </div>
+    <div class="form-group" style="flex: 1;">
+        <label for="filterStatus">Filter by Status</label>
+        <select id="filterStatus" onchange="filterRequests()">
+            <option value="">All</option>
+            <option value="open">Open</option>
+            <option value="in-progress">In Progress</option>
+            <option value="closed">Closed</option>
+        </select>
+    </div>
+</div>
+<button id="exportDataBtn" class="btn btn-primary" onclick="exportToCSV()">Export Data</button>
+ <table id="requestsTable">
+    <thead>
+        <tr>
+            <th>SR Number</th>
+            <th>Node</th>
+            <th>Status</th>
+            <th>Open Date</th>
+            <th>Closed Date</th>
+            <th>RCA</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody id="requestsTableBody"></tbody>
+</table>
+<div id="requestModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 30px; border-radius: 10px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; position: relative;">
+        <h3 class="section-title">Request Details</h3>
+        <button onclick="closeModal()" class="btn btn-danger" style="position: absolute; top: 10px; right: 10px;">Close</button>
+        <div id="requestDetails"></div>
+    </div>
+</div>
+</div>
+  </div>
+  <div id="notification" class="notification"></div>
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteConfirmModal">
+    <div id="deleteConfirmModalContent">
+      <p>Are you sure you want to delete this request?</p>
+      <div id="deleteConfirmModalButtons">
+        <button class="btn-cancel-confirm" onclick="cancelDelete()">Cancel</button>
+        <button class="btn-delete-confirm" onclick="confirmDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+    const errorDiv = document.getElementById('login-error');
+    // Hide any previous errors
+    errorDiv.style.display = 'none';
+    try {
+        const response = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+        });
+        if (response.ok) {
+            document.getElementById('login-overlay').style.display = 'none';
+            // Load requests after successful login
+            loadRequests();
+        } else {
+            errorDiv.textContent = 'Invalid username or password.';
+            errorDiv.style.display = 'block';
+        }
+    } catch (error) {
+        errorDiv.textContent = 'Connection error. Please try again.';
+        errorDiv.style.display = 'block';
+    }
+});
+    const API_URL = '/api';
+    let serviceRequests = [];
+    function showTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.getElementById(tabName).classList.add('active');
+        document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+        document.querySelector(`.tab-button[onclick="showTab('${tabName}')"]`).classList.add('active');
+    }
+    function showNotification(message, type = 'success') {
+        const notification = document.getElementById('notification');
+        notification.textContent = message;
+        notification.className = `notification ${type}`;
+        notification.style.display = 'block';
+        setTimeout(() => notification.style.display = 'none', 3000);
+    }
+    // Function to update dashboard statistics
+    function updateDashboardStats() {
+        const total = serviceRequests.length;
+        const open = serviceRequests.filter(r => r.status === 'open').length;
+        const inProgress = serviceRequests.filter(r => r.status === 'in-progress').length;
+        const closed = serviceRequests.filter(r => r.status === 'closed').length;
+        document.getElementById('totalRequests').textContent = total;
+        document.getElementById('openRequests').textContent = open;
+        document.getElementById('inProgressRequests').textContent = inProgress;
+        document.getElementById('closedRequests').textContent = closed;
+    }
+    async function loadRequests() {
+        try {
+            const response = await fetch(`${API_URL}/requests`);
+            serviceRequests = await response.json();
+            renderTable();
+            updateDashboardStats(); // Update stats after loading requests
+            filterRequests();
+        } catch (error) {
+            console.error('Error loading requests:', error);
+            showNotification('Error loading requests', 'error');
+        }
+    }
+function renderTable() {
+    const tbody = document.getElementById('requestsTableBody');
+    tbody.innerHTML = serviceRequests.map(req => `
+        <tr style="cursor: pointer;" onclick="showRequestDetails('${req._id}')">
+            <td>${req.serviceNumber}</td>
+            <td>${req.node || ''}</td>
+            <td><span class="status ${req.status}">${req.status}</span></td>
+            <td>${new Date(req.openDate).toLocaleDateString()}</td>
+            <td>${req.closedDate ? new Date(req.closedDate).toLocaleDateString() : 'N/A'}</td>
+            <td>${req.rcaFilePath ? `<a href="${req.rcaFilePath}" target="_blank" class="rca-link">View</a>` : 'N/A'}</td>
+            <td>
+                <button class="btn btn-primary" onclick="editRequest('${req._id}'); event.stopPropagation();">Edit</button>
+                <button class="btn btn-danger" onclick="deleteRequest('${req._id}'); event.stopPropagation();">Delete</button>
+            </td>
+        </tr>
+    `).join('');
+}
+function showRequestDetails(id) {
+    const req = serviceRequests.find(r => r._id === id);
+    if (!req) return;
+    const modal = document.getElementById('requestModal');
+    const detailsDiv = document.getElementById('requestDetails');
+    detailsDiv.innerHTML = `
+        <p><strong>SR Number:</strong> ${req.serviceNumber || ''}</p>
+        <p><strong>Node:</strong> ${req.node || ''}</p>
+        <p><strong>Issue:</strong> ${req.issue || ''}</p>
+        <p><strong>Remark:</strong> ${req.remark || ''}</p>
+        <p><strong>Open Date:</strong> ${new Date(req.openDate).toLocaleString()}</p>
+        <p><strong>Closed Date:</strong> ${req.closedDate ? new Date(req.closedDate).toLocaleString() : ''}</p>
+        <p><strong>Mobitel Contact:</strong> ${req.responsePersonMobitel || ''}</p>
+        <p><strong>Huawei Contact:</strong> ${req.responsePersonHuawei || ''}</p>
+        <p><strong>Status:</strong> ${req.status || ''}</p>
+        <p><strong>RCA:</strong> ${req.rcaFilePath ? `<a href="${req.rcaFilePath}" target="_blank" class="rca-link">View</a>` : 'N/A'}</p>
+        <p><strong>Description:</strong> ${req.description || ''}</p>
+        <p><strong>Work Around/Rectification:</strong> ${req.workAroundRectification || ''}</p>
+    `;
+    modal.style.display = 'flex';
+}
+function closeModal() {
+    document.getElementById('requestModal').style.display = 'none';
+}
+function filterRequests() {
+    const searchSR = document.getElementById('searchSR').value.toLowerCase();
+    const filterStatus = document.getElementById('filterStatus').value;
+    const filtered = serviceRequests.filter(req => {
+        const matchesSR = req.serviceNumber.toLowerCase().includes(searchSR);
+        const matchesStatus = !filterStatus || req.status === filterStatus;
+        return matchesSR && matchesStatus;
+    });
+    // Temporarily set serviceRequests to filtered for rendering, then render
+    const originalRequests = serviceRequests;
+    serviceRequests = filtered;
+    renderTable();
+    serviceRequests = originalRequests; // Restore original to avoid affecting other parts
+}
+function exportToCSV() {
+    // Define CSV headers
+    const headers = [
+        'SR Number',
+        'Node',
+        'Issue',
+        'Remark',
+        'Open Date',
+        'Closed Date',
+        'Mobitel Contact',
+        'Huawei Contact',
+        'Status',
+        'RCA File Path',
+        'Description',
+        'Work Around/Rectification'
+    ];
+    // Map service requests to CSV rows
+    const rows = serviceRequests.map(req => [
+        `"${req.serviceNumber || ''}"`,
+        `"${req.node || ''}"`,
+        `"${req.issue || ''}"`,
+        `"${req.remark || ''}"`,
+        `"${new Date(req.openDate).toLocaleDateString()}"`,
+        `"${req.closedDate ? new Date(req.closedDate).toLocaleDateString() : ''}"`,
+        `"${req.responsePersonMobitel || ''}"`,
+        `"${req.responsePersonHuawei || ''}"`,
+        `"${req.status || ''}"`,
+        `"${req.rcaFilePath || ''}"`,
+        `"${req.description || ''}"`,
+        `"${req.workAroundRectification || ''}"`
+    ].map(field => field.replace(/"/g, '""')).join(','));
+    // Combine headers and rows
+    const csvContent = [
+        headers.join(','),
+        ...rows
+    ].join('\n');
+    // Create a downloadable file
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    const today = new Date().toISOString().split('T')[0]; // e.g., 2025-08-15
+    link.setAttribute('href', url);
+    link.setAttribute('download', `service_requests_${today}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+    document.getElementById('serviceRequestForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        let rcaFilePath = document.getElementById('rcaFilePath').value;
+        // Handle RCA file upload if a new file is selected
+        const rcaInput = document.getElementById('rcaFile');
+        if (rcaInput.files.length > 0) {
+            const formData = new FormData();
+            formData.append('rcaFile', rcaInput.files[0]);
+            try {
+                const res = await fetch(`${API_URL}/upload-rca`, { method: 'POST', body: formData });
+                const result = await res.json();
+                if (!res.ok) {
+                    showNotification(result.message, 'error');
+                    return;
+                }
+                rcaFilePath = result.filePath;
+            } catch (error) {
+                showNotification('Error uploading file', 'error');
+                return;
+            }
+        }
+        const id = document.getElementById('docId').value;
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `${API_URL}/requests/${id}` : `${API_URL}/requests`;
+        const body = {
+            serviceNumber: document.getElementById('serviceNumber').value,
+            node: document.getElementById('node').value,
+            issue: document.getElementById('issue').value,
+            remark: document.getElementById('remark').value,
+            openDate: document.getElementById('openDate').value,
+            closedDate: document.getElementById('closedDate').value || null,
+            responsePersonMobitel: document.getElementById('responsePersonMobitel').value,
+            responsePersonHuawei: document.getElementById('responsePersonHuawei').value,
+            status: document.getElementById('status').value,
+            description: document.getElementById('description').value,
+            workAroundRectification: document.getElementById('workAroundRectification').value,
+            rcaFilePath: rcaFilePath,
+        };
+        try {
+            const response = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            if (!response.ok) {
+                const error = await response.json();
+                showNotification(error.message || 'Failed to save request.', 'error');
+                return;
+            }
+            showNotification(`Request ${id ? 'updated' : 'created'} successfully!`);
+            e.target.reset();
+            document.getElementById('docId').value = '';
+            document.getElementById('rcaFilePath').value = '';
+            document.getElementById('form-title').innerText = 'Create New Service Request';
+            // Reload data and update dashboard
+            await loadRequests();
+            showTab('view-requests');
+        } catch (error) {
+            showNotification('Network error occurred', 'error');
+        }
+    });
+    function editRequest(id) {
+        const req = serviceRequests.find(r => r._id === id);
+        if (!req) return;
+        document.getElementById('docId').value = req._id;
+        document.getElementById('serviceNumber').value = req.serviceNumber || '';
+        document.getElementById('node').value = req.node || '';
+        document.getElementById('issue').value = req.issue || '';
+        document.getElementById('remark').value = req.remark || '';
+        document.getElementById('openDate').value = req.openDate ? req.openDate.substring(0, 16) : '';
+        document.getElementById('closedDate').value = req.closedDate ? req.closedDate.substring(0, 16) : '';
+        document.getElementById('responsePersonMobitel').value = req.responsePersonMobitel || '';
+        document.getElementById('responsePersonHuawei').value = req.responsePersonHuawei || '';
+        document.getElementById('status').value = req.status || 'open';
+        document.getElementById('description').value = req.description || '';
+        document.getElementById('workAroundRectification').value = req.workAroundRectification || '';
+        document.getElementById('rcaFilePath').value = req.rcaFilePath || '';
+        document.getElementById('form-title').innerText = 'Edit Service Request';
+        showTab('add-request');
+    }
+    let deleteRequestId = null;
+
+    function deleteRequest(id) {
+      deleteRequestId = id;
+      // Show custom modal
+      document.getElementById('deleteConfirmModal').style.display = 'flex';
+    }
+
+    function cancelDelete() {
+      deleteRequestId = null;
+      document.getElementById('deleteConfirmModal').style.display = 'none';
+    }
+
+    async function confirmDelete() {
+      if (!deleteRequestId) return;
+      try {
+        const response = await fetch(`${API_URL}/requests/${deleteRequestId}`, { method: 'DELETE' });
+        if (response.ok) {
+          showNotification('Request deleted successfully.');
+          await loadRequests();
+        } else {
+          showNotification('Failed to delete request.', 'error');
+        }
+      } catch (error) {
+        showNotification('Network error occurred', 'error');
+      }
+      cancelDelete();
+    }
+    // Don't load requests automatically on page load - wait for login
+    // The loadRequests() will be called after successful login
+  </script>
+</body>
+</html>
